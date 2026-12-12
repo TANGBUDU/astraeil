@@ -1,0 +1,3 @@
+# Store every file byte for byte: the page is served straight from this repository, and a line-ending rewrite must not
+# change what was tested.
+* -text

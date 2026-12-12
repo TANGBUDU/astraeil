@@ -1,0 +1,7 @@
+# scratch space of the local server and the tools (frame exports, debug pictures, received images)
+/work/
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store
+Thumbs.db

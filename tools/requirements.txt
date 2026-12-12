@@ -1,0 +1,6 @@
+# for tools/build_model.py, tools/keypoints.py, tools/qc.py and tools/layer_sheet.py
+# (tools/serve.py and the page itself need nothing beyond Python's standard library)
+numpy
+opencv-python
+pillow
+scipy

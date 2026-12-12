@@ -1,0 +1,38 @@
+Speech-driven mouth animation for Mandarin Chinese, Japanese and English
+
+The browser runs a compact, locally trained, quantized acoustic model. The
+training process converted audio and timed text into lip-shape labels, added
+noise and room simulation, and trained shared and language-specific outputs.
+The model file contains numerical parameters. The recordings and transcripts
+are excluded from the web distribution.
+
+FLEURS — Few-shot Learning Evaluation of Universal Representations of Speech
+Alexis Conneau and collaborators, Google
+Mandarin Chinese (cmn_hans_cn), Japanese (ja_jp) and US English (en_us)
+https://huggingface.co/datasets/google/fleurs
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+LibriSpeech — An ASR corpus based on public domain audio books
+Vassil Panayotov, Guoguo Chen, Daniel Povey and Sanjeev Khudanpur
+https://www.openslr.org/12/
+English audio with phoneme alignments from changelinglab/librispeech-segment
+https://huggingface.co/datasets/changelinglab/librispeech-segment
+Alignment source — anyspeech/librispeech_MFA_alignments
+https://huggingface.co/datasets/anyspeech/librispeech_MFA_alignments
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Japanese pronunciation and alignment tools used offline
+pyopenjtalk-plus and prj-beatrice/japanese-hubert-base-phoneme-ctc-v2
+https://huggingface.co/prj-beatrice/japanese-hubert-base-phoneme-ctc-v2
+
+Mandarin syllable timing, used offline
+torchaudio MMS_FA forced aligner (Massively Multilingual Speech, Meta AI)
+https://pytorch.org/audio/stable/pipelines.html
+Weights under Creative Commons Attribution-NonCommercial 4.0 International
+https://creativecommons.org/licenses/by-nc/4.0/
+For this reason voice_multi.json is released for non-commercial use (CC BY-NC 4.0). See LICENSES.md.
+
+The online feature extractor retains its existing HeadAudio attribution and
+MIT notice in voice-front.js. No speech-to-text service is used in playback.
