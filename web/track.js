@@ -1273,22 +1273,34 @@ function update(dt, offlineFace) {
   out.voiceWide = out.voiceO < 0.999 ? Math.min(1, (p ? p.spread : vox.spread) / (1 - out.voiceO)) : 0;
   return out;
 }
+// The offline regression harness also loads this file without the viewer.
+const { translate: msg, problem } = window.AstraeilUI || {
+  translate: (source, vars) => vars ? source.replace(/\{(\w+)\}/g, (_, key) => vars[key]) : source,
+  problem: source => source,
+};
 function status() {
-  let state = 'idle', text = '没在捕捉';
-  if (st.loading) { state = 'loading'; text = st.wait || '启动中…'; }
-  else if (st.error) { state = 'error'; text = st.error; }
+  let state = 'idle', text = msg('没在捕捉');
+  if (st.loading) { state = 'loading'; text = msg(st.wait || '启动中…'); }
+  else if (st.error) { state = 'error'; text = problem(st.error); }
   else if (st.running) {
     const now = performance.now(), tracking = st.face && now - st.faceWall < 350;
     state = tracking ? (cal.ready ? 'tracking' : 'calibrating') : 'noface';
     // pictures a second from the camera (the detections when the browser does not report them), and how long one detection takes
     const per = Math.round(st.camFps > 0 ? st.camFps : st.fps);
-    text = tracking ? (cal.ready ? '跟随中' + (per > 0 ? ` · 摄像头每秒 ${per} 张` : '') + ` · 识别一次 ${Math.round(st.latency)} 毫秒` : '校准中，请自然合唇，看着屏幕约一秒…') :
-      (st.luma >= 0 && st.luma < DARK ? '没看到脸：画面几乎全黑（镜头被挡住了，或者太暗）' : '没看到脸');
-    if (st.source === 'camera' && expo.state === 'held') text += ' · 光线暗：已把曝光调短，保持每秒 30 张';
-    else if (st.source === 'camera' && tracking && cal.ready && st.camFps > 0 && st.camFps < 22 && expo.slow >= 0 && now - st.startT > 5000) text += ' · 光线暗时摄像头会变慢，脸前补点光更跟手';
-    if (mic.on && vox.state === 'on') text += ' · ' + LIP_LANGS[S.lipLanguage] + '口型';
-    if (mic.on && vox.state === 'off') text += ' · 语音模型不可用，暂用音量和面捕';
-    if (st.note) text += ' · ' + st.note;
+    if (!tracking) {
+      text = msg(st.luma >= 0 && st.luma < DARK ? '没看到脸：画面几乎全黑（镜头被挡住了，或者太暗）' : '没看到脸');
+    } else if (!cal.ready) {
+      text = msg('校准中，请自然合唇，看着屏幕约一秒…');
+    } else {
+      text = msg('跟随中');
+      if (per > 0) text += ' · ' + msg('摄像头每秒 {fps} 张', { fps: per });
+      text += ' · ' + msg('识别一次 {ms} 毫秒', { ms: Math.round(st.latency) });
+    }
+    if (st.source === 'camera' && expo.state === 'held') text += ' · ' + msg('光线暗：已把曝光调短，保持每秒 30 张');
+    else if (st.source === 'camera' && tracking && cal.ready && st.camFps > 0 && st.camFps < 22 && expo.slow >= 0 && now - st.startT > 5000) text += ' · ' + msg('光线暗时摄像头会变慢，脸前补点光更跟手');
+    if (mic.on && vox.state === 'on') text += ' · ' + msg('{language}口型', { language: msg(LIP_LANGS[S.lipLanguage]) });
+    if (mic.on && vox.state === 'off') text += ' · ' + msg('语音模型不可用，暂用音量和面捕');
+    if (st.note) text += ' · ' + msg(st.note);
   }
   const camTrack = camStream ? camStream.getVideoTracks()[0] : null, camSet = camTrack && camTrack.getSettings ? camTrack.getSettings() : {};
   return { state, text, running: st.running, loading: st.loading, source: st.source, error: st.error, w: st.w, fps: st.fps, latency: st.latency,

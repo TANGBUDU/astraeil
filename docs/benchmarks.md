@@ -1,6 +1,8 @@
 # What was measured
 
-Numbers taken on 13 December 2026. They come from replays, not from live sessions: read the caveats at the end.
+[简体中文](benchmarks.zh-CN.md) · [Back to the project](../README.md)
+
+These measurements come from offline replays on 13 December 2026. The last section covers what changes in live capture.
 
 ## Method
 
@@ -27,7 +29,7 @@ Numbers taken on 13 December 2026. They come from replays, not from live session
 
 ### The steadiness slider
 
-"口型防抖" (lip steadiness) trades quick response for a calmer mouth. Tao's clip, 127 s:
+**Lip stabilization** trades quick response for a calmer mouth. Tao's clip, 127 s:
 
 | Setting | Opening reverses within one frame | Width reverses within one frame | Correlation with the lip gap |
 |---|---|---|---|

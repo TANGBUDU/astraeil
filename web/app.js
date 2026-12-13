@@ -19,6 +19,8 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { let t = (x - a) / (b - a); t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
 const FD = window.FaceDrive || null;              // face capture (track.js); the viewer also works without it
 const QUERY = new URLSearchParams(location.search);
+const UI = window.AstraeilUI;
+const { translate: tr } = UI;
 // ?mdir=/__work/…/ loads another build of the model from the local test server (tools/serve.py), to compare versions
 const MODEL_DIR = /^\/__work\/[\w\-\/]+\/$/.test(QUERY.get('mdir') || '') ? QUERY.get('mdir') : 'model/';
 // the mouth: one drawn by the program that changes continuously (mouth.js), or with ?mouth=draw the eight drawings one at a time
@@ -209,11 +211,11 @@ function makeProgram(gl) {
 /** Loads through fetch + blob URL so the pixels stay readable (WebGL, getImageData) even in a sandboxed frame. */
 async function loadImage(src) {
   const res = await fetch(src);
-  if (!res.ok) throw new Error('图片加载失败: ' + src + ' (' + res.status + ')');
+  if (!res.ok) throw new Error(tr('图片加载失败: ') + src + ' (' + res.status + ')');
   const url = URL.createObjectURL(await res.blob());
   try {
     return await new Promise((ok, bad) => {
-      const im = new Image(); im.onload = () => ok(im); im.onerror = () => bad(new Error('图片解码失败: ' + src)); im.src = url;
+      const im = new Image(); im.onload = () => ok(im); im.onerror = () => bad(new Error(tr('图片解码失败: ') + src)); im.src = url;
     });
   } finally { URL.revokeObjectURL(url); }
 }
@@ -329,17 +331,18 @@ function makeChains(sk, cfg, seed) {
 
 // ---------------------------------------------------------------- main
 async function main() {
-  $('#info').textContent = '加载中…';
-  const getJson = async (f) => { const r = await fetch(MODEL_DIR + f + VER); if (!r.ok) throw new Error('加载失败: ' + f); return r.json(); };
+  $('#info').textContent = tr('加载中…');
+  const getJson = async (f) => { const r = await fetch(MODEL_DIR + f + VER); if (!r.ok) throw new Error(tr('加载失败: ') + f); return r.json(); };
   const [model, SK] = await Promise.all([getJson('model.json'), getJson('skin.json')]);
   const [W, H] = model.canvas;
   const BOT = H - 128, FADE0 = BOT - 160;        // the cropped legs fade out above the bottom edge, so a hop never shows the cut
   const canvas = $('#stage');
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: true });
-  if (!gl) throw new Error('这个浏览器不支持 WebGL2');
+  if (!gl) throw new Error(tr('这个浏览器不支持 WebGL2'));
   const prog = makeProgram(gl);
 
   const backgroundSelect = $('#bg'), backgroundStatus = $('#bg-status'), stageWrap = $('#stageWrap');
+  UI.onChange(() => { if (backgroundStatus.textContent) backgroundStatus.textContent = tr('背景加载失败，已切回深色'); });
   const backdropMesh = makeMesh(gl, [{ x: 0, y: 0, w: 1, h: 1 }], 1, 1);
   const sceneCache = new Map();
   let activeScene = null;
@@ -373,7 +376,7 @@ async function main() {
       if (backgroundSelect.value !== name) return;
       console.warn('背景加载失败', error);
       backgroundSelect.value = stageWrap.className = 'bg-dark';
-      backgroundStatus.textContent = '背景加载失败，已切回深色';
+      backgroundStatus.textContent = tr('背景加载失败，已切回深色');
     }
   }
   backgroundSelect.addEventListener('change', changeBackground);
@@ -709,14 +712,15 @@ async function main() {
   let totalBones = 0, totalChains = 0;
   Object.keys(CHAIN_CFG).forEach((name, si) => {
     const sk = SK[name], m = layers[name].mesh;
-    if (!sk || sk.a.length !== m.n) throw new Error('绑定数据和网格对不上: ' + name);
+    if (!sk || sk.a.length !== m.n) throw new Error(tr('绑定数据和网格对不上: ') + name);
     const set = { name, cfg: CHAIN_CFG[name], anchor: anchors[name], chains: makeChains(sk, CHAIN_CFG[name], si),
       a: Float32Array.from(sk.a), c0: Uint8Array.from(sk.c0), c1: Uint8Array.from(sk.c1), w1: Float32Array.from(sk.w1),
       s0: Float32Array.from(sk.s0), s1: Float32Array.from(sk.s1) };
     sets[name] = set; totalChains += set.chains.length;
     for (const c of set.chains) totalBones += c.n;
   });
-  $('#info').textContent = `${model.layers.length} 层 · ${totalVerts} 顶点 · ${totalChains} 条骨骼链`;
+  UI.bind($('#info'), '{layers} 层 · {vertices} 顶点 · {chains} 条骨骼链', 'textContent',
+    { layers: model.layers.length, vertices: totalVerts, chains: totalChains });
 
   /** One frame of the pendulum chains of a layer. The root rides on the anchor; every other joint is pulled towards where
    *  it hangs at rest below the joint above it, keeps its distance to that joint, and trails behind when the anchor moves. */
@@ -1288,7 +1292,7 @@ async function main() {
   const paramBox = $('#params');
   for (const p of PARAMS) {
     const row = document.createElement('div'); row.className = 'row';
-    const lab = document.createElement('label'); lab.textContent = p.label;
+    const lab = document.createElement('label'); UI.bind(lab, p.label);
     const out = document.createElement('output');
     const inp = document.createElement('input'); inp.type = 'range'; inp.min = p.min; inp.max = p.max; inp.step = (p.max - p.min) / 200; inp.value = p.def;
     inp.addEventListener('input', () => { base[p.id] = parseFloat(inp.value); });
@@ -1296,8 +1300,8 @@ async function main() {
   }
   const exprBtns = {}, motionBtns = {}, fxBtns = {};
   Object.keys(EXPRESSIONS).forEach((name, i) => {
-    const b = document.createElement('button'); b.className = 'b'; b.textContent = name;
-    if (i < EXPR_KEYS.length) b.title = '键盘 ' + EXPR_KEYS[i];
+    const b = document.createElement('button'); b.className = 'b'; UI.bind(b, name);
+    if (i < EXPR_KEYS.length) UI.bind(b, '键盘 {key}', 'title', { key: EXPR_KEYS[i] });
     b.addEventListener('click', () => { exprName = name; syncButtons(); }); $('#exprs').append(b); exprBtns[name] = b;
   });
   /** A symbol on or off (its slider goes with it). */
@@ -1306,7 +1310,7 @@ async function main() {
     base[id] = on ? p.def : p.max; outs[id].inp.value = base[id]; syncButtons();
   }
   if ($('#fx')) for (const [id, label, key] of FX_TOGGLES) {
-    const b = document.createElement('button'); b.className = 'b'; b.textContent = label; b.title = '键盘 ' + key;
+    const b = document.createElement('button'); b.className = 'b'; UI.bind(b, label); UI.bind(b, '键盘 {key}', 'title', { key });
     b.addEventListener('click', () => toggleFx(id)); $('#fx').append(b); fxBtns[id] = b;
   }
   // keys: 1..9, 0 the first ten expressions (the one on show again: back to 通常), Q W E R T the symbols
@@ -1318,7 +1322,7 @@ async function main() {
     if (fx) { toggleFx(fx[0]); e.preventDefault(); }
   });
   for (const name of Object.keys(MOTIONS)) {
-    const b = document.createElement('button'); b.className = 'b'; b.textContent = name;
+    const b = document.createElement('button'); b.className = 'b'; UI.bind(b, name);
     b.addEventListener('click', () => startMotion(name)); $('#motions').append(b); motionBtns[name] = b;
   }
   function syncButtons() {
@@ -1329,7 +1333,8 @@ async function main() {
   syncButtons();
   for (const [id, label] of [['blink', '自动眨眼'], ['idle', '待机动作'], ['follow', '鼠标跟随'], ['shadow', '刘海阴影'], ['mesh', '显示网格'], ['bones', '显示骨骼链']]) {
     const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = toggles[id];
-    c.addEventListener('change', () => { toggles[id] = c.checked; }); l.append(c, label); $('#checks').append(l);
+    c.addEventListener('change', () => { toggles[id] = c.checked; });
+    const text = document.createTextNode(''); UI.bind(text, label); l.append(c, text); $('#checks').append(l);
   }
   $('#toggle').addEventListener('click', () => $('#panel').classList.toggle('hidden'));
   $('#reset').addEventListener('click', () => {
@@ -1346,7 +1351,7 @@ async function main() {
   }
   const freeFrame = () => { if (view.frame || view.frameName) { view.frame = null; view.frameName = ''; for (const n in frameBtns) frameBtns[n].classList.remove('on'); } };
   for (const [name, label] of FRAME_NAMES) {
-    const b = document.createElement('button'); b.className = 'b'; b.textContent = label;
+    const b = document.createElement('button'); b.className = 'b'; UI.bind(b, label);
     b.addEventListener('click', () => setFrame(name)); $('#frames').append(b); frameBtns[name] = b;
   }
   const html = document.documentElement, LOCKED = QUERY.get('clean') === '1';       // ?clean=1: the stage stays bare (an OBS browser source)
@@ -1389,20 +1394,28 @@ async function main() {
       ['smoothing', '头部和表情平滑', 0, 1],
     ]) {
       const row = document.createElement('div'); row.className = 'row';
-      const lab = document.createElement('label'); lab.textContent = label;
+      const lab = document.createElement('label'); UI.bind(lab, label);
       const out = document.createElement('output'); out.textContent = Number(S[key]).toFixed(2);
       const inp = document.createElement('input'); inp.type = 'range'; inp.min = min; inp.max = max; inp.step = 0.01; inp.value = S[key];
       inp.id = 'fd-' + key; lab.htmlFor = inp.id;
-      if (key === 'lipStability') row.title = '越高越稳，快速说话时也会稍慢。默认 0.70';
+      if (key === 'lipStability') UI.bind(row, '越高越稳，快速说话时也会稍慢。默认 0.70', 'title');
       inp.addEventListener('input', () => { S[key] = parseFloat(inp.value); out.textContent = S[key].toFixed(2); FD.saveSettings(); });
       row.append(lab, out, inp); $('#fd-sliders').append(row);
     }
     const fill = (sel, list, current, first) => {
       sel.textContent = '';
-      for (const d of list) { const o = document.createElement('option'); o.value = d.id; o.textContent = first + d.label; sel.append(o); }
+      for (const d of list) {
+        const o = document.createElement('option');
+        o.value = d.id; o.dataset.device = d.label; o.textContent = tr(first) + d.label; sel.append(o);
+      }
       if (current && list.some(d => d.id === current)) sel.value = current;
       sel.hidden = list.length < 2;                       // nothing to choose with one device
     };
+    UI.onChange(() => {
+      for (const [sel, prefix] of [[camSel, '摄像头：'], [micSel, '麦克风：']]) {
+        for (const o of sel.options) o.textContent = tr(prefix) + o.dataset.device;
+      }
+    });
     async function listDevices() {
       try {
         const d = await FD.devices();
@@ -1426,12 +1439,12 @@ async function main() {
       $('#fd-mic').disabled = s.loading;
       lipLang.value = s.lipLanguage;
       lipLang.disabled = !S.mic;
-      lipLang.title = S.mic ? '只说一种语言时可选对应语言' : '请先打开「麦克风辅助口型」';
+      lipLang.title = tr(S.mic ? '只说一种语言时可选对应语言' : '请先打开「麦克风辅助口型」');
       camSel.hidden = s.source !== 'camera' || camSel.options.length < 2;
       micSel.hidden = s.source !== 'camera' || !S.mic || micSel.options.length < 2;
-      startBtn.textContent = s.loading ? '启动中…' : s.running ? '停止捕捉' : '开始捕捉';
+      startBtn.textContent = tr(s.loading ? '启动中…' : s.running ? '停止捕捉' : '开始捕捉');
       startBtn.classList.toggle('on', s.running); startBtn.disabled = s.loading; calBtn.disabled = !s.running;
-      fdStatus.textContent = s.state === 'idle' ? '点“开始捕捉”并允许使用摄像头。画面只在本机处理，不上传。' : s.text;
+      fdStatus.textContent = s.state === 'idle' ? tr('点“开始捕捉”并允许使用摄像头。画面只在本机处理，不上传。') : s.text;
       fdStatus.className = s.state;
       fdMeter.style.width = (s.mic ? Math.round(s.micLevel * 100) : 0) + '%';
     };
@@ -1442,7 +1455,7 @@ async function main() {
     fetch(FD.vendor + 'face_landmarker.task', { method: 'HEAD' }).then((r) => {
       if (r.ok && !/text\/html/.test(r.headers.get('content-type') || '')) return;
       for (const el of $('#capture').querySelectorAll('button, input, select')) el.disabled = true;
-      refreshCapture = () => { fdStatus.textContent = '这个页面缺少人脸识别模型（vendor/mediapipe），用不了摄像头驱动。'; fdStatus.className = 'noface'; };
+      refreshCapture = () => { fdStatus.textContent = tr('这个页面缺少人脸识别模型（vendor/mediapipe），用不了摄像头驱动。'); fdStatus.className = 'noface'; };
       FD.onchange = refreshCapture; refreshCapture();
     }).catch(() => {});
     if (QUERY.get('live') === '1') FD.start().then(began);
@@ -1459,6 +1472,10 @@ async function main() {
   // ---- recording the stage (with the microphone when it is on)
   const recBtn = $('#rec');
   let rec = null;
+  UI.onChange(() => {
+    refreshCapture();
+    recBtn.textContent = tr(rec ? '停止录制' : '录制');
+  });
   if (!window.MediaRecorder || !canvas.captureStream) recBtn.hidden = true;
   recBtn.addEventListener('click', () => {
     if (rec) { rec.stop(); return; }
@@ -1474,9 +1491,9 @@ async function main() {
       a.href = URL.createObjectURL(blob);
       a.download = `astraeil_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${/mp4/.test(blob.type) ? 'mp4' : 'webm'}`;
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-      rec = null; recBtn.textContent = '录制'; recBtn.classList.remove('on');
+      rec = null; recBtn.textContent = tr('录制'); recBtn.classList.remove('on');
     };
-    rec.start(1000); recBtn.textContent = '停止录制'; recBtn.classList.add('on');
+    rec.start(1000); recBtn.textContent = tr('停止录制'); recBtn.classList.add('on');
   });
 
   // pointer: move = look, click/tap = hop, right or middle drag = pan, wheel or two-finger pinch = zoom
@@ -1556,7 +1573,7 @@ async function main() {
       try {
         const res = await fetch('/__save/' + name, { method: 'POST', body: buf });
         if (res.ok) return;
-        throw new Error('保存失败 ' + res.status);
+        throw new Error(tr('保存失败 ') + res.status);
       } catch (e) {
         if (k >= 4) throw e;
         await new Promise((r) => setTimeout(r, 250 * (k + 1)));
@@ -1588,15 +1605,16 @@ async function main() {
     if (comp.width !== canvas.width || comp.height !== canvas.height) { comp.width = canvas.width; comp.height = canvas.height; }
     cctx.globalAlpha = 1; cctx.drawImage(canvas, 0, 0);
     const k = comp.width / 900;
-    for (const [a, b, text] of CAPS) {
+    for (const [a, b, caption] of CAPS) {
       const al = smooth(a, a + 0.25, t) * (1 - smooth(b - 0.25, b, t));
       if (al <= 0.001) continue;
+      const text = tr(caption);
       cctx.font = `600 ${Math.round(27 * k)}px "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif`;
       cctx.textAlign = 'center'; cctx.textBaseline = 'middle';
-      const tw = cctx.measureText(text).width, bw = tw + 44 * k, bh = 54 * k, x = comp.width / 2, y = comp.height - 58 * k;
+      const tw = Math.min(cctx.measureText(text).width, comp.width - 80 * k), bw = tw + 44 * k, bh = 54 * k, x = comp.width / 2, y = comp.height - 58 * k;
       cctx.globalAlpha = al * 0.72; cctx.fillStyle = '#0d0f16';
       cctx.beginPath(); cctx.roundRect(x - bw / 2, y - bh / 2, bw, bh, 14 * k); cctx.fill();
-      cctx.globalAlpha = al; cctx.fillStyle = '#f2f4fa'; cctx.fillText(text, x, y + 1 * k);
+      cctx.globalAlpha = al; cctx.fillStyle = '#f2f4fa'; cctx.fillText(text, x, y + 1 * k, tw);
     }
     cctx.globalAlpha = 1;
     return comp;

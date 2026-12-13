@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astraeil · From PNG to webcam</title>
+<meta name="description" content="Watch Astraeil follow a speaker’s lips at 0:26. The camera tracks the lip gap and the microphone helps shape vowels.">
+<meta property="og:title" content="Astraeil · Face tracking and lip sync">
+<meta property="og:image" content="https://tangbudu.github.io/astraeil/demo/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { color-scheme: dark; font: 16px/1.5 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; color:#efeefa; background:#090a15; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:radial-gradient(ellipse at 58% 15%,#252646 0%,transparent 70%); }
+  main { width:min(1120px,94vw, max(680px, (100svh - 184px)*16/9)); margin:auto; padding:clamp(14px,3.5vh,35px) 0; }
+  header,footer,.switch { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+  header,footer { justify-content:space-between; }
+  header { margin-bottom:18px; }
+  h1 { display:flex; gap:10px; align-items:center; color:#f6d99f; font:normal 20px Georgia,serif; letter-spacing:.17em; margin:0; }
+  a { color:inherit; text-underline-offset:.22em; }
+  header a { font-size:14px; text-decoration:none; color:#d9d5ed; }
+  a:hover { color:#ffe2ac; }
+  video { display:block; width:100%; background:#080813; aspect-ratio:16/9; border-radius:14px; box-shadow:0 0 0 1px #ffffff24,0 16px 45px #04030d66; }
+  video::cue { font: 500 92% "Segoe UI","Microsoft YaHei",sans-serif; background-color:rgba(5,4,16,.8); color:white; }
+  footer { margin:18px 0; font-size:14px; color:#cccbe0; }
+  .switch { gap:4px; }
+  .switch>span { margin-right:6px; color:#a8a9c5; }
+  button { color:inherit; font:inherit; line-height:1.25; background:transparent; border:1px solid transparent; padding:8px 14px; border-radius:8px; cursor:pointer; }
+  button:hover { background:#25263c; }
+  button[aria-pressed=true] { color:#f8d795; background:#f8d79512; border-color:#f8d79577; }
+  details { padding-top:12px; border-top:1px solid #ffffff17; font-size:13px; color:#aaaac5; }
+  summary { cursor:pointer; width:fit-content; }
+  p { max-width:780px; }
+  @media(max-width:590px) { main{padding-top:24px;} video{border-radius:8px;} footer{gap:10px;} .switch{width:100%;} button{padding:10px 12px;} }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.8 1.4A10.9 10.9 0 1 0 22.5 16 9.4 9.4 0 0 1 14.8 1.4"/><path d="m18 3 1.1 3.8L23 8l-3.9 1.2L18 13l-1.2-3.8L13 8l3.8-1.2Z"/></svg>ASTRAEIL</h1>
+    <a id="open" href="../">Try face tracking ↗</a>
+  </header>
+  <video controls playsinline preload="metadata" poster="cover.jpg" src="Astraeil.mp4?v=cc2"></video>
+  <footer>
+    <span id="sound">English narration · 0:52</span>
+    <button type="button" id="jump">Lip sync · 0:26</button>
+    <div class="switch" role="group" aria-labelledby="sub"><span id="sub">Subtitles</span>
+      <button data-lang="en" lang="en">English</button><button data-lang="zh" lang="zh-CN">中文</button><button id="off" data-lang="off">Off</button>
+    </div>
+  </footer>
+  <details>
+    <summary id="about">About the footage and narration</summary>
+    <p id="credit">From 0:16 to 0:32 the character follows a recording played back frame by frame. The footage was cropped, annotated and remixed. The speaker is not affiliated with Astraeil. The English narration was synthesized locally with Kokoro.</p>
+    <p><a href="https://commons.wikimedia.org/wiki/File:WIKITONGUES-_Emily_speaking_Norwegian.webm">WIKITONGUES- Emily speaking Norwegian</a> · Wikitongues · Wikimedia Commons · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></p>
+  </details>
+</main>
+<script>
+// Browsers differ in their support for MP4 text tracks. These cues also work offline.
+const cues = [
+  [0.0,3.2,"Watch her eyes.","看她的眼睛。"],
+  [3.2,5.0,"I wanted to see if I could join","我想试试，能不能变成画里的人"],
+  [5.0,8.067,"a video call as this drawing.","去开视频会。"],
+  [8.067,10.267,"That blink took two extra drawings.","就为了眨这一下"],
+  [10.267,12.133,"One for each eye.","左右眼得各补画一张。"],
+  [12.133,13.233,"My favorite part?","我最喜欢她的耳坠。"],
+  [13.233,16.133,"The earrings take a beat to catch up.","头停了，还要再晃一下。"],
+  [16.133,19.133,"I tested it with this recording of Emily.","我拿艾米莉这段录像试了试面捕。"],
+  [19.133,22.267,"The camera tracks how far her lips open.","摄像头看的是她嘴张得有多大。"],
+  [22.267,23.667,"[Emily chuckles]","[艾米莉轻笑]"],
+  [23.667,26.167,"[Emily, in Norwegian] Um, but…","[艾米莉说挪威语] 嗯，不过……"],
+  [26.167,27.967,"[Emily] Um, and…","[艾米莉] 嗯，还有……"],
+  [27.967,29.033,"Hear that ooh?","听到那声“呜”了吗？"],
+  [29.033,33.033,"The mic tells her when to round her lips.","麦克风听到这个音，她就会拢起嘴唇。"],
+  [33.033,37.367,"I gave her a keyboard shortcut for crying.","我还给她设了个哭鼻子的快捷键。"],
+  [37.367,40.2,"And if I hit nine, I get this look.","再按个 9，瞧她得意的。"],
+  [40.2,42.633,"It runs on my phone.","手机上也能跑。"],
+  [42.633,46.667,"And with OBS, there she is on the call.","接上 OBS，她就能替我出镜了。"],
+  [46.667,47.967,"Got a drawing in mind?","想用自己的画试试？"],
+  [47.967,52.0,"I put the steps and the prompts on GitHub.","步骤和提示词都在 GitHub 上。"]
+];
+const query = new URLSearchParams(location.search);
+const ui = query.get('lang') || navigator.language;
+const chinese = /^zh/i.test(ui);
+const openLink = document.getElementById('open');
+const player = document.querySelector('video');
+const jump = document.getElementById('jump');
+const closeUp = 26.4; // Start just after the transition, before the rounded vowel.
+jump.onclick = () => {
+  player.currentTime = closeUp;
+  player.play().catch(() => { /* Native play remains available. */ });
+};
+const buttons = document.querySelectorAll('button[data-lang]');
+if (chinese) {
+  document.documentElement.lang = 'zh-CN';
+  document.title = 'Astraeil · 从立绘到视频通话';
+  openLink.textContent = '试试面捕 ↗';
+  document.getElementById('sound').textContent = '英文旁白 · 0:52';
+  jump.textContent = '口型特写 · 0:26';
+  document.getElementById('sub').textContent = '字幕';
+  document.getElementById('off').textContent = '关闭';
+  document.getElementById('about').textContent = '关于真人片段和配音';
+  document.getElementById('credit').textContent = '第 16 至 32 秒用一段录像代替摄像头和麦克风，离线逐帧驱动角色。原片经过节选、裁剪和混音，画面上增加了标注。出镜者与本项目无关。英文旁白由 Kokoro 在本地合成。';
+}
+openLink.href += '?lang=' + (chinese ? 'zh' : 'en');
+let selected = chinese ? 'zh' : 'en';
+let tracks;
+function paint() {
+  for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.lang === selected));
+}
+function select(lang) {
+  selected = lang;
+  if (tracks) for (const [id, track] of Object.entries(tracks)) track.mode = id === lang ? 'showing' : 'disabled';
+  paint();
+}
+for (const b of buttons) b.onclick = () => select(b.dataset.lang);
+paint();
+function init() {
+  if (tracks) return;
+  const start = Number(query.get('t'));
+  if (start > 0 && start < player.duration) player.currentTime = start === 26 ? closeUp : start;
+  tracks = {};
+  for (const [id, label, col] of [['en','English',2],['zh','简体中文',3]]) {
+    const native = Array.from(player.textTracks).find(t => t.language.startsWith(id) || t.label === label);
+    const track = native || player.addTextTrack('subtitles', label, id);
+    if (!native) {
+      for (const row of cues) {
+        track.addCue(new VTTCue(row[0], row[1], row[col]));
+      }
+    }
+    tracks[id] = track;
+  }
+  select(selected);
+  player.textTracks.addEventListener('change', () => {
+    selected = Object.keys(tracks).find(id => tracks[id].mode === 'showing') || 'off';
+    paint();
+  });
+}
+if (player.readyState >= 1) init();
+else player.addEventListener('loadedmetadata', init, {once:true});
+</script>
+</body>
+</html>

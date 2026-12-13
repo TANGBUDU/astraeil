@@ -1,10 +1,13 @@
 # How it works
 
-Everything is in `web/`: one page, five scripts, no build step and no framework.
+[简体中文](how-it-works.zh-CN.md) · [Back to the project](../README.md)
+
+A static server can serve `web/` directly. The viewer loads its own scripts and model. The film in `demo/` loads only when you open the demo page.
 
 | File | What it does |
 |---|---|
 | `app.js` | the rig: loads the model, moves the meshes, simulates the bone chains, draws with WebGL2, and holds the page's controls |
+| `i18n.js` | interface labels, live status text and saved language choice. `lang` selects the interface and `lipLang` selects the speech model |
 | `track.js` | face capture (`window.FaceDrive`): camera and microphone in, rig parameters out |
 | `track-worker.js` | runs MediaPipe's face landmarker off the main thread |
 | `voice-front.js` | the sound front end, as an AudioWorklet: 40 mel bands every 16 ms |

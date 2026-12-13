@@ -1,11 +1,13 @@
 # Licences
 
-The repository holds four kinds of material. Each has its own terms.
+[简体中文](LICENSES.zh-CN.md)
+
+Different parts of the repository have different terms.
 
 | Part | Where | Licence |
 |---|---|---|
-| Code | everything not listed below | [MIT](LICENSE) |
-| The character Astraeil: layers, textures, model data, pictures of her | `web/model/`, `web/og.jpg`, `docs/media/`, `examples/astraeil/` | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| Code | project source code | [MIT](LICENSE) |
+| The character Astraeil: layers, textures, model data, pictures of her | `web/model/`, `web/og.jpg`, `docs/media/`, `examples/astraeil/`, artwork in `web/demo/` | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | Backgrounds | `web/backgrounds/` | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | Lip-sync weights | `web/voice_multi.json` | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), see below |
 | MediaPipe Face Landmarker, program and model | `web/vendor/mediapipe/` | Apache-2.0, Google ([licence text](web/vendor/mediapipe/LICENSE)) |
@@ -44,6 +46,10 @@ No recording or transcript is distributed here: the weights file holds numbers o
 The left half of `docs/media/hero.webp` is from "WIKITONGUES- Emily speaking Norwegian" by Wikitongues,
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), cropped, resized and shortened:
 <https://commons.wikimedia.org/wiki/File:WIKITONGUES-_Emily_speaking_Norwegian.webm>. The right half is the character.
+
+The film [From PNG to webcam](web/demo/Astraeil.mp4) uses excerpts from the same recording from 0:16 to 0:32. The video was cropped, resized and annotated with tracking overlays. The soundtrack was edited and mixed with narration and music. This is a frame-by-frame replay. The speaker is not affiliated with this project.
+
+The film and its cover show Astraeil artwork. The score and sound effects were synthesized for this film. English narration was synthesized locally with Kokoro (af_heart). The speaker in the source recording did not narrate the film.
 
 ## Names
 

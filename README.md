@@ -1,33 +1,31 @@
 # Astraeil
 
-[中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md)
 
-One AI illustration, cut into layers and rigged by a script, moving with your face in a browser tab.
+**A browser avatar with real-time lip sync for Mandarin, Japanese and English.**
 
-The camera drives her head, eyes, brows and mouth. The microphone tells her which vowel you are saying. Everything runs in the
-page: no Live2D runtime, no game engine, nothing to install, and no picture or sound is sent anywhere.
+[Try it with your webcam](https://tangbudu.github.io/astraeil/?lang=en) · [See the mouth close-up at 0:26](https://tangbudu.github.io/astraeil/demo/?lang=en&t=26) · [Watch the full demo](https://tangbudu.github.io/astraeil/demo/?lang=en) · [Rig your own character](docs/make-your-own-character.md)
+
+I wanted to show up on a video call as the girl in this drawing. The tricky part was getting her to stop talking when I did.
+
+Say “oo” and then “ee” at the same volume. Watch her lips round, then spread. The webcam measures how far your lips open. The microphone helps pick the vowel shape. When you close your lips, background speech alone can’t open her mouth. Both inputs stay on your device.
 
 ![A filmed speaker on the left, Astraeil following her on the right](docs/media/hero.webp)
 
-<sub>Left: Wikitongues, "Emily speaking Norwegian" (CC BY 3.0), cropped. Right: this repository's page, given that clip in place
-of a camera.</sub>
+<sub>The left side shows an excerpt from [Emily speaking Norwegian](https://commons.wikimedia.org/wiki/File:WIKITONGUES-_Emily_speaking_Norwegian.webm) by Wikitongues, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), cropped and resized. The right side shows Astraeil following the recording in an offline replay.</sub>
 
-**Live demo:** <https://tangbudu.github.io/astraeil/> (needs a camera; phones work too)
+## How closely does her mouth follow yours?
 
-## What you get
+In a 127-second Mandarin replay, the avatar’s mouth opening had a **0.93 correlation** with the speaker’s tracked lip gap. In a separate closed-mouth test with speech playing in the background, the avatar opened her mouth in **0 of 629 frames** at each of three volume levels.
 
-- **A mouth that follows yours.** Your lips set how far it opens. A small network trained on Mandarin, Japanese and English
-  speech listens to the microphone and rounds or spreads the lips for the vowel.
-- **A shut mouth stays shut.** Somebody else talking, a TV or music in the room does not move it: 0 of 629 test frames
-  ([how this was measured](docs/benchmarks.md)).
-- **Expressions from your face.** Blinks, gaze, smiles, a frown, one raised brow, wide eyes, eyes that close into arcs when you
-  laugh. Fourteen presets sit on buttons, ten of them on the number keys, and `Q` `W` `E` `R` `T` add manga symbols: anger
-  mark, sweat drop, gloom lines, tears, blush.
-- **Hair, ribbon, earrings and sheer cloth that swing** on 25 bone chains (100 bones) which the build script finds in the
-  layers by itself.
-- **Ready for streaming.** Bust and close-up framing, green or transparent background, a record button, and an OBS recipe
-  below.
-- **No camera at hand?** Give it a video file instead.
+Those figures measure opening and closing. Individual vowel shapes are harder to match. Across 356 Mandarin syllables, the rendered mouth distinguished open, rounded and spread vowels with 60.8% balanced accuracy. Live results vary with lighting and camera speed. [Test method, results and limitations](docs/benchmarks.md)
+
+## Things to try
+
+- **Switch languages mid-sentence.** Leave **Lip-sync language** on Auto to mix Mandarin, Japanese and English. You can also pick one language.
+- **Turn your head, then stop.** The hair, earrings and ribbon take a moment to settle. The rigging script finds 25 bone chains with 100 bones in this drawing.
+- **Press `R` for tears, then `R` again to clear them.** Try `9` for a smug look. The panel has 14 expressions and five effects. The first ten expressions use the number keys, and the effects use `Q W E R T`.
+- **Bring her to a call.** Choose a close-up or a bust shot, set a green or transparent background, then use [OBS Virtual Camera](#obs-and-meeting-apps). You can also record a clip right in the page.
 
 ![Ten of the expressions](docs/media/expressions.jpg)
 
@@ -41,29 +39,21 @@ cd astraeil
 python tools/serve.py
 ```
 
-Open <http://127.0.0.1:8765/>, press **开始捕捉** (start capture) and allow the camera and the microphone. Keep a relaxed face
-with your lips together for a second while it calibrates.
+On Windows you can also double-click `start.bat`. The server uses Python 3.8 or later and needs no extra packages. Any static server pointed at `web/` also works.
 
-On Windows, `start.bat` does the same. Python 3.8 or later is enough, with no packages; any static file server pointed at
-`web/` works as well. Tested in Chrome on Windows and on iPhone.
+1. Open [Astraeil in English](http://127.0.0.1:8765/?lang=en) or [中文](http://127.0.0.1:8765/?lang=zh). To watch without a camera, open the [local film player](http://127.0.0.1:8765/demo/?lang=en). It has English narration and switchable English and Chinese subtitles.
+2. Select **Start capture** and grant camera and microphone access. Look at the screen with your lips gently closed for about a second while the tracker calibrates.
+3. To use a recording, open **Sensitivity and smoothing** and choose **Use a video instead of the camera**.
 
-The interface is in Chinese for now:
+**English / 中文** at the top of the panel changes the interface without interrupting capture. The first visit follows your browser language and the switch saves your choice on this device. A `lang` in the URL takes priority.
 
-| On the page | Meaning |
-|---|---|
-| 开始捕捉 | start capture |
-| 重新校准 | recalibrate (relaxed face, lips together) |
-| 口型语言 | lip-sync language: mixed, Mandarin, Japanese, English |
-| 幅度和平滑 | gains and smoothing |
-| 用一段视频代替摄像头 | use a video file in place of the camera |
-| 全身 · 半身 · 特写 | full body · bust · close-up |
-| 只留角色（全屏） | character only, full screen |
-| 录制 | record a clip |
+**Lip-sync language** controls the speech model separately. Choose Mandarin, Japanese or English, or leave it on Auto for mixed speech. For English controls with Mandarin speech, use [this combination](http://127.0.0.1:8765/?lang=en&lipLang=zh).
 
 ## Options in the address
 
 | Option | Effect |
 |---|---|
+| `?lang=en`, `zh` | interface language |
 | `?live=1` | start capture as soon as the page opens |
 | `?clean=1` | character only, no panel |
 | `?frame=full`, `bust`, `face` | framing |
@@ -110,7 +100,6 @@ More in [docs/how-it-works.md](docs/how-it-works.md). Numbers and method in [doc
 
 ## Limits
 
-- The interface is Chinese only.
 - With the camera on, your lips alone decide how far the mouth opens; the trained network only picks its shape. Speech with
   little lip movement shows little mouth movement.
 - The head turn is pseudo-3D: natural within about ±16°, and there is no drawing of the side of the face.
