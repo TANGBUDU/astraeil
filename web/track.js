@@ -672,7 +672,19 @@ const VOX = { open: { A: 1, E: 0.8, I: 0.5, O: 0.85, U: 0.5, J: 0.38, D: 0.52, R
   near: 0.20,
   runK: 2, runN: 6 };            // and not alone: runK such frames among the last runN (breath blown on a microphone has a
                                  // stray one now and then, about 1.5% of its frames; a vowel a run of them)
+// With a face the voice names the lip family (plain, round or spread) and the lips part the mouth: the camera cannot tell the
+// vowels' lip shapes apart (three classes from its lip width and gap: 43-45% right, a third is chance), the voice can (70-84%).
+// Evidence shared between two families drew a shape half-way between them, which reads as neither: the shape asked for goes
+// `crisp` of the way from the eased evidence to the family in the lead. The lead changes hands when another family has more
+// evidence by `lead`, and not within `hold` seconds of the last change (the two ends of the steadiness slider; whole voice
+// frames of 16 ms count, so the values sit between two of them). `tau`: the rig's easing of such a shape, by the slider too
+// (35 ms at the default 0.70, close to the version before: at 25 ms the drawn width turned straight back a sixth more often
+// in the Mandarin lip mode).
+// The voice has this say while the wearer's lips move (the camera's gate) and have been apart within the last `since` seconds.
+// ?lips=14 gives back the version before: the camera's lip width gave the shape and the voice corrected it by 0.3 at most.
+const LIPFAM = { on: Q.get('lips') !== '14', crisp: 0.5, lead: 0.2, hold: [0.040, 0.086], tau: [0.021, 0.041], since: 0.40 };
 const vox = { mouth: null, loading: null, node: null, src: null, ctx: null, state: '', p: null, round: 0, spread: 0, open: 0,
+  fam: 0, famT: -1e9, cr: 0, cs: 0,          // the family in the lead (0 plain, 1 round, 2 spread), since when, and the shape asked for
   speech: 0, pause: 0, shut: 0, teeth: 0, t: 0, said: -1e9, clock: 0, seen: -1e9, w: 0, gate: 1, floor: null, voicedT: -1e9, tf: -1e9, run: [], amp: 0 };
 function voxLoad() {
   if (!vox.loading) {
@@ -689,7 +701,7 @@ function voxLoad() {
 function releaseVowel() {
   if (st.lips) st.lips.shapeTime = null;
   vox.p = null; vox.round = vox.spread = vox.open = vox.speech = vox.shut = vox.teeth = vox.w = vox.amp = 0;
-  vox.pause = 0; vox.said = -1e9;
+  vox.pause = 0; vox.said = -1e9; vox.fam = 0; vox.famT = -1e9; vox.cr = vox.cs = 0;
 }
 function setLipLanguage(name) {
   if (!validLang(name)) return false;
@@ -746,6 +758,14 @@ function voxFrame(t, le, mel, voi) {
     const decay = Math.exp(-hop / 0.05);
     vox.round *= decay; vox.spread *= decay;
   }
+  // the family in the lead, and the shape asked for (LIPFAM)
+  const ev = [Math.max(0, 1 - vox.round - vox.spread), vox.round, vox.spread];
+  if (t - vox.famT >= lerp(LIPFAM.hold[0], LIPFAM.hold[1], S.lipStability)) {
+    let best = vox.fam;
+    for (let c = 0; c < 3; c++) if (ev[c] > ev[vox.fam] + LIPFAM.lead && ev[c] > ev[best]) best = c;
+    if (best !== vox.fam) { vox.fam = best; vox.famT = t; }
+  }
+  vox.cr = lerp(vox.round, vox.fam === 1 ? 1 : 0, LIPFAM.crisp); vox.cs = lerp(vox.spread, vox.fam === 2 ? 1 : 0, LIPFAM.crisp);
   // A periodic room noise can pass the pitch and volume checks in a pause.
   // Require sustained evidence of silence, then release at the next onset.
   const quiet = 1 - smooth(0.25, 0.65, vox.speech);
@@ -1217,13 +1237,19 @@ function update(dt, offlineFace) {
   // Keep them for deliberate smiles and pouts at rest.
   // Sample the microphone's contribution once per detected picture. A 16 ms
   // voice hop can no longer change the target repeatedly between two pictures.
+  // While the wearer's lips move and a voice is heard, the lip family is the voice's (LIPFAM), also through the moments the
+  // lips meet: the weight no longer follows the lip gap of each picture, which made the shape swing to the camera's and back
+  // at every syllable (width reversals on the test interview 99 with the gap, 73 without). Lips that do not move, or that
+  // have stayed shut for a while (a mouth at rest that twitches), give the voice no say, whoever is talking.
   const p = tracking && st.lips;
   if (p && p.shapeTime !== p.t) {
     p.shapeTime = p.t;
     p.articulating = parted * Math.max(moving, st.gate);
-    p.voiceWeight = vox.w * vGate * (0.42 - 0.17 * S.lipStability) * parted;
-    p.round = vox.round;
-    p.spread = vox.spread;
+    if (parted > 0.5) p.apartT = p.t;
+    p.voiceWeight = !LIPFAM.on ? vox.w * vGate * (0.42 - 0.17 * S.lipStability) * parted
+      : vox.w * vGate * Math.max(parted, 1 - smooth(LIPFAM.since, LIPFAM.since + 0.1, p.t - (p.apartT || -1e9)));
+    p.round = LIPFAM.on ? vox.cr : vox.round;
+    p.spread = LIPFAM.on ? vox.cs : vox.spread;
   }
   const articulating = p ? p.articulating : 0;
   if (articulating > 0) {
@@ -1240,7 +1266,9 @@ function update(dt, offlineFace) {
   // for the next picture, but close promptly on a measured seal or lost face.
   out.closeTau = tracking ? lerp(0.012, 0.028 + 0.008 * S.lipStability, parted)
     : present && cal.ready ? 0.075 : out.captureMouth && !audioOnly ? 0.020 : 0;
-  out.shapeTau = tracking ? lerp(0.070, 0.027 + 0.014 * S.lipStability, articulating) : 0;
+  // a shape the voice leads is taken at the quick pace even while the lips are hardly apart (the u, a shape held through b p m)
+  out.shapeTau = !tracking ? 0 : LIPFAM.on ? lerp(0.070, lerp(LIPFAM.tau[0], LIPFAM.tau[1], S.lipStability), Math.max(articulating, out.vw))
+    : lerp(0.070, 0.027 + 0.014 * S.lipStability, articulating);
   out.voiceO = p ? p.round : vox.round;
   out.voiceWide = out.voiceO < 0.999 ? Math.min(1, (p ? p.spread : vox.spread) / (1 - out.voiceO)) : 0;
   return out;
@@ -1291,6 +1319,6 @@ const offline = {
 window.FaceDrive = {
   settings: S, saveSettings, start, startFile, stop, recalibrate, setMic, setLipLanguage, devices, chooseDevice, update, status, offline, video, vendor: VENDOR,
   set onchange(fn) { onchange = fn; },
-  _debug: { st, cal, tgt, cur, eng, mic, vox, voxCfg: VOX, still: STILL, sync: SYNC, expr: EXPR, lid, expo, expoStep, expoRelease, expoHooks },
+  _debug: { st, cal, tgt, cur, eng, mic, vox, voxCfg: VOX, lipFam: LIPFAM, still: STILL, sync: SYNC, expr: EXPR, lid, expo, expoStep, expoRelease, expoHooks },
 };
 })();

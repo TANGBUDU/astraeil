@@ -33,13 +33,17 @@ camera frame ─► MediaPipe Face Landmarker ─► head pose + 52 expression s
 
 Three sources, in this order of authority:
 
-1. **Your lips.** The gap between them sets how far the mouth opens; their width against your recent average rounds or
-   spreads it. Lips together means a shut mouth, whatever the microphone hears.
+1. **Your lips.** The gap between them sets how far the mouth opens. Lips together means a shut mouth, whatever the
+   microphone hears. Without a voice, their width against your recent average rounds or spreads the mouth.
 2. **The speech-shape network.** Every 16 ms it reads the last few mel spectra and names one of 13 shapes: the vowels
    A E I O U, Japanese う, the English central vowel, an r-coloured vowel, a nasal, lips together, lip to teeth, another
    consonant, silence. It has a shared encoder, one output for mixed speech and one each for Mandarin, Japanese and English.
-   While your lips are parted it nudges the rounding and spreading; it never opens the mouth by itself.
+   While your lips move and a voice is heard, it names the lip family: plain, rounded or spread. A camera cannot tell these
+   apart reliably in running speech; the sound can. One family leads at a time, and the lead changes hands only on clear
+   evidence and at most every 80 ms or so, which keeps the shape from fluttering. The network never opens the mouth by itself.
 3. **Expressions.** A smile or a pout at rest comes from the expression scores.
+
+`?lips=14` gives the earlier behaviour, where the lips' width gave the shape and the network only corrected it.
 
 The mouth on screen is not one of eight pictures. `mouth.js` draws two lip lines from corner to corner, the inside, the teeth
 and the tongue, and blends the measurements of the eight drawn mouths point by point, so any mix of open, round, spread and

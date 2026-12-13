@@ -70,6 +70,7 @@ The interface is in Chinese for now:
 | `?bg=terrace`, `observatory`, `meadow` | painted backgrounds |
 | `?bg=bg-green`, `bg-none`, `bg-dark`, `bg-light` | green screen, transparent, plain |
 | `?lipLang=auto`, `zh`, `ja`, `en` | lip-sync language |
+| `?lips=14` | the earlier lip logic: the width of your lips gives the mouth's shape |
 | `?mirror=0` | do not mirror |
 | `?mic=0` | camera only |
 | `?delegate=CPU` | track the face without the GPU |
@@ -110,8 +111,8 @@ More in [docs/how-it-works.md](docs/how-it-works.md). Numbers and method in [doc
 ## Limits
 
 - The interface is Chinese only.
-- With the camera on, your lips decide most of the mouth and the trained network only nudges its shape. Speech with little lip
-  movement shows little mouth movement.
+- With the camera on, your lips alone decide how far the mouth opens; the trained network only picks its shape. Speech with
+  little lip movement shows little mouth movement.
 - The head turn is pseudo-3D: natural within about ±16°, and there is no drawing of the side of the face.
 - The body sways and breathes and one wrist turns. Arms and hands do not follow you.
 - One character. The build script still holds two colour rules written for her.

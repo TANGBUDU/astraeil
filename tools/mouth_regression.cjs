@@ -6,9 +6,9 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
-function tracker() {
+function tracker(search = '') {
   const env = {
-    window: {}, location: { search: '' }, URL, URLSearchParams, console, performance,
+    window: {}, location: { search }, URL, URLSearchParams, console, performance,
     addEventListener() {},
     document: {
       currentScript: { src: 'http://localhost/track.js' },
@@ -54,8 +54,8 @@ function tracker() {
   } };
 }
 
-async function check(fps) {
-  const { fd, step } = tracker(), dt = 1 / fps;
+async function check(fps, search = '') {
+  const { fd, step } = tracker(search), dt = 1 / fps, before15 = search.includes('lips=14');
   async function run(seconds, gap, sound) {
     let out;
     for (let i = 0; i < Math.ceil(seconds * fps); i++) out = await step(gap, sound, dt);
@@ -86,8 +86,12 @@ async function check(fps) {
   }
   // Audio and the jaw can both lag behind a single frame of lip contact.
   const contact = await step(0.012, 'A', dt, 0.28);
-  assert(contact.lipOpen === 0 && contact.mouthOpen === 0 && contact.vw === 0,
+  assert(contact.lipOpen === 0 && contact.mouthOpen === 0,
     'a carried vowel or dropped jaw reopened visibly sealed lips');
+  // Since version 15 the lip family stays the voice's through the contact (the shape used to swing to the camera's and
+  // back at every syllable); before, the voice let go of sealed lips.
+  if (before15) assert(contact.vw === 0, 'the voice kept its hold on sealed lips');
+  else assert(contact.vw > 0.5, 'the lip family went back to the camera at a lip contact');
   assert(contact.closeTau < 0.02, 'contact took too long to reach the drawing');
   const small = await step(0.09, 'A', dt, 0.21);
   const large = await step(0.25, 'A', dt, 0.21);
@@ -138,7 +142,44 @@ async function check(fps) {
     assert((await run(0.08, 0.01, 'P')).lipOpen < 0.04, 'missed successive closure');
   }
   fd.offline.end();
-  console.log(fps + ' fps OK');
+  console.log(fps + ' fps OK' + (before15 ? ' (?lips=14)' : ''));
+}
+// Version 15: with a face, the voice names the lip family (plain, round or spread) and the lips part the mouth.
+async function checkFamily(fps) {
+  const { fd, step } = tracker(), dt = 1 / fps, { vox, lipFam } = fd._debug;
+  const same = tracker();                // the same lips under one vowel throughout: the opening must not differ
+  for (let i = 0; i < Math.ceil(1.2 * fps); i++) { await step(0, 'S', dt); await same.step(0, 'S', dt); }
+  // Lips that open and close 2.5 times a second, as in speech; `sound(i)` names the vowel heard at each picture.
+  const n = Math.round(0.4 * fps);
+  let k = 0, out;
+  async function talk(periods, sound) {
+    for (let i = 0; i < periods * n; i++, k++) {
+      const gap = 0.20 + 0.06 * Math.sin(2 * Math.PI * k / n);
+      out = await step(gap, sound(i), dt);
+      const ref = await same.step(gap, 'A', dt);
+      assert(Math.abs(out.lipOpen - ref.lipOpen) < 1e-9, 'the vowel changed how far the lips part the mouth');
+    }
+    return out;
+  }
+  const plain = await talk(2, () => 'A');
+  assert(plain.vw > 0.9 && plain.voiceO < 0.1 && plain.voiceWide < 0.1, 'an open vowel did not leave the lips plain');
+  const wide = await talk(2, () => 'I');
+  assert(wide.vw > 0.9 && wide.voiceWide > 0.9 && wide.voiceO < 0.1, 'the voice did not name the spread lips');
+  const pursed = await talk(2, () => 'U');
+  assert(pursed.vw > 0.9 && pursed.voiceO > 0.9, 'the voice did not name the round lips');
+  // Evidence that swings between two families faster than the hold must not hand the lead over each time.
+  let changes = 0, lead = vox.fam;
+  await talk(2, (i) => {
+    if (vox.fam !== lead) { changes++; lead = vox.fam; }
+    return i % 2 ? 'I' : 'U';
+  });
+  const hold = lipFam.hold[0] + (lipFam.hold[1] - lipFam.hold[0]) * fd.settings.lipStability;
+  assert(changes <= Math.floor(0.8 / hold) + 1, 'the lip family changed hands faster than its hold allows');
+  // Lips that stop moving give the voice no say, whoever is talking.
+  for (let i = 0; i < Math.ceil(0.8 * fps); i++) out = await step(0.20, 'U', dt);
+  assert(out.vw === 0, 'a voice kept shaping lips that had stopped moving');
+  fd.offline.end(); same.fd.offline.end();
+  console.log(fps + ' fps lip family OK');
 }
 function checkLiveTiming() {
   const { fd } = tracker();
@@ -168,5 +209,8 @@ function checkLiveTiming() {
   assert.equal(tick(80).renderInterval, 0, 'capture changed normal animation');
   console.log('Live camera timing OK');
 }
-(async () => { for (const fps of [15, 25, 30, 60]) await check(fps); checkLiveTiming(); })()
+(async () => {
+  for (const fps of [15, 25, 30, 60]) { await check(fps); await check(fps, '?lips=14'); await checkFamily(fps); }
+  checkLiveTiming();
+})()
   .catch(e => { console.error(e); process.exitCode = 1; });
