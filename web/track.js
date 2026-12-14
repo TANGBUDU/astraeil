@@ -194,6 +194,8 @@ function initWorker() {
   });
 }
 async function initMain() {
+  const send = window.fetch;      // MediaPipe's usage log is not sent (see track-worker.js)
+  window.fetch = (to, how) => (/^https:\/\/odml\.pa\.googleapis\.com\//.test((to && to.url) || to) ? Promise.resolve(new Response('')) : send.call(window, to, how));
   const vision = await import(VENDOR + 'vision_bundle.js');
   const fileset = { wasmLoaderPath: VENDOR + 'vision_wasm_internal.js', wasmBinaryPath: eng.wasm };
   if (Q.get('delegate') !== 'CPU') {

@@ -6,6 +6,8 @@
 
 [打开面捕](https://tangbudu.github.io/astraeil/?lang=zh) · [从第 26 秒看口型特写](https://tangbudu.github.io/astraeil/demo/?lang=zh&t=26) · [看完整演示](https://tangbudu.github.io/astraeil/demo/?lang=zh) · [制作自己的角色](docs/make-your-own-character.zh-CN.md)
 
+GitHub 打不开时，用[国内镜像（AtomGit）](https://atomgit.com/astraeil/astraeil)。
+
 我想试试，能不能变成画里的人去开视频会。最费工夫的地方，是让她在我闭嘴的时候也闭嘴。
 
 试着用差不多的音量先说“呜”，再说“咿”。你会看到她先拢圆嘴唇，再把嘴角拉开。摄像头看你的嘴张多大，麦克风帮她分辨元音。你合上嘴，哪怕旁边还有人说话，她也会跟着合上嘴。画面和声音都在本机处理。
@@ -38,6 +40,8 @@ git clone https://github.com/TANGBUDU/astraeil
 cd astraeil
 python tools/serve.py
 ```
+
+连不上 GitHub 就把第一行换成 `git clone https://atomgit.com/astraeil/astraeil`。
 
 Windows 上也可以双击 `start.bat`。本地服务器需要 Python 3.8 或更高版本，无须安装额外的包。也可以用其他静态服务器托管 `web/`。
 

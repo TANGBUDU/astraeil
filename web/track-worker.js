@@ -11,6 +11,11 @@
 'use strict';
 let landmarker = null, names = null, video = false;
 
+// Once a minute MediaPipe posts a usage log to Google: its version, the system, how many frames it looked at and how long they
+// took. Nothing here needs it, so it is answered on the spot and never sent.
+const send = self.fetch;
+self.fetch = (to, how) => (/^https:\/\/odml\.pa\.googleapis\.com\//.test((to && to.url) || to) ? Promise.resolve(new Response('')) : send.call(self, to, how));
+
 async function create(base, wasm, model, delegate, mode) {
   const vision = await import(base + 'vision_bundle.js');
   const fileset = { wasmLoaderPath: base + 'vision_wasm_internal.js', wasmBinaryPath: wasm || base + 'vision_wasm_internal.wasm' };
